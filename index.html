@@ -235,10 +235,9 @@ footer{border-top:1px solid var(--line);padding:28px 0;font-size:14px;color:var(
 <label>Encaissements mensuels habituels <small>facultatif</small><input name="enc" inputmode="decimal" autocomplete="off" placeholder="ex. 60 000 €"></label>
 <div class="f2"><label>E-mail professionnel * <small>pour afficher votre résultat</small><input name="email" type="email" autocomplete="email"></label>
 <label>Société <small>facultatif</small><input name="societe" autocomplete="organization"></label></div>
-<label class="chk"><input type="checkbox" name="rgpd"> J’accepte que FINOVA’G utilise mon e-mail pour me recontacter au sujet de ma trésorerie. *</label>
 <div style="text-align:center;margin-top:10px"><button class="btn" type="submit">Voir mon résultat</button></div>
 <p id="clc-m" class="ess-m" role="status"></p>
-<p class="clc-priv">🔒 Le calcul se fait dans votre navigateur. Vos chiffres et votre e-mail sont transmis uniquement à FINOVA’G, jamais à des tiers.</p>
+<p class="clc-priv">🔒 Le calcul se fait dans votre navigateur. Vos chiffres et votre e-mail sont transmis uniquement à FINOVA’G, qui peut vous recontacter au sujet de votre trésorerie. Ils ne sont jamais cédés à des tiers. Pour ne plus être contacté, il suffit de répondre « STOP » ou d’écrire à finova-g@outlook.fr.</p>
 </form>
 <div id="clc-out" class="clc-out" hidden>
 <div class="clc-days"><span class="clc-n" id="clc-n">0</span> <span class="clc-u">jours</span>
@@ -347,6 +346,7 @@ function fvgMail(sujet,corps){location.href='mailto:'+ESSAI_EMAIL+'?subject='+en
 function fvgSend(sujet,data){var p=Object.assign({_subject:sujet,_template:'table',_captcha:'false'},data);
  return fetch('https://formsubmit.co/ajax/'+ESSAI_EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(p)})
  .then(function(r){return r.json().catch(function(){return {}})}).then(function(j){if(String(j.success)!=='true')throw new Error(j.message||'envoi');return j})}
+function fvgWhy(er){var t=String(er&&er.message||'');if(/activ/i.test(t))return ' : le formulaire doit d’abord être activé. Un e-mail d’activation vient d’être envoyé à '+ESSAI_EMAIL+' (cliquez sur « Activate Form »).';if(/web server|file/i.test(t))return ' : ouvrez la page depuis le site finova-g.fr (et non depuis le fichier).';return t&&t!=='envoi'?' ('+fvgEsc(t)+')':'.'}
 function fvgCopy(id,txt){var cp=document.getElementById(id);if(!cp)return;cp.addEventListener('click',function(ev){ev.preventDefault();var ok=function(){cp.textContent='copié ✓'};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,function(){});else{var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(x){}ta.remove()}})}
 function fvgEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 // ── Essai gratuit 14 jours ──
@@ -365,7 +365,7 @@ f.addEventListener('submit',function(e){e.preventDefault();
  var btn=f.querySelector('button[type=submit]');btn.disabled=true;msg('Envoi en cours…','');
  fvgSend(sujet,{'Formule':d.formule,'Société':d.societe,'SIREN':d.siren||'—','Prénom':d.prenom,'Nom':d.nom,'email':d.email,'Téléphone':d.telephone||'—','Logiciel comptable':d.logiciel_comptable||'—','Besoin':d.message||'—'})
  .then(function(){msg('Merci, votre demande est bien envoyée ! Je vous réponds avec le logiciel et votre clé d’essai, en général sous 24 h ouvrées.','ok');f.reset()})
- .catch(function(){msg('L’envoi n’a pas abouti.<br><span style="font-weight:400">Envoyez votre demande à <a href="mailto:'+ESSAI_EMAIL+'" style="text-decoration:underline">'+ESSAI_EMAIL+'</a> — <a href="#" id="ess-cp" style="text-decoration:underline">copier la demande</a></span>','er');fvgCopy('ess-cp',sujet+'\n\n'+corps)})
+ .catch(function(er){msg('L’envoi n’a pas abouti'+fvgWhy(er)+'<br><span style="font-weight:400">Envoyez votre demande à <a href="mailto:'+ESSAI_EMAIL+'" style="text-decoration:underline">'+ESSAI_EMAIL+'</a> — <a href="#" id="ess-cp" style="text-decoration:underline">copier la demande</a></span>','er');fvgCopy('ess-cp',sujet+'\n\n'+corps)})
  .then(function(){btn.disabled=false});
 });
 })();
@@ -391,7 +391,7 @@ f.addEventListener('submit',function(e){e.preventDefault();
  var btn=f.querySelector('button[type=submit]');btn.disabled=true;msg('Envoi en cours…','');
  fvgSend('Nouvel avis à valider — '+nom+' ('+note+'/5)',{'Note':note+'/5','Nom':nom,'Fonction':fn||'—','Avis':av,'Pour le publier':'Sur GitHub, ouvrez index.html, cliquez sur le crayon (Modifier), cherchez AVIS-PUBLIES, collez le bloc ci-dessous juste en dessous de cette ligne, puis « Commit changes ». Pour le refuser : supprimez simplement cet e-mail.','Bloc à coller':bloc})
  .then(function(){msg('Merci ! Votre avis est bien envoyé. Il sera publié après relecture par l’équipe FINOVA’G.','ok');f.reset();note=0;[].forEach.call(st.children,function(x){x.classList.remove('on')})})
- .catch(function(){msg('L’envoi n’a pas abouti.<br><span style="font-weight:400"><a href="#" id="av-cp" style="text-decoration:underline">Copiez votre avis</a> et envoyez-le à <a href="mailto:'+ESSAI_EMAIL+'" style="text-decoration:underline">'+ESSAI_EMAIL+'</a></span>','er');fvgCopy('av-cp',corps)})
+ .catch(function(er){msg('L’envoi n’a pas abouti'+fvgWhy(er)+'<br><span style="font-weight:400"><a href="#" id="av-cp" style="text-decoration:underline">Copiez votre avis</a> et envoyez-le à <a href="mailto:'+ESSAI_EMAIL+'" style="text-decoration:underline">'+ESSAI_EMAIL+'</a></span>','er');fvgCopy('av-cp',corps)})
  .then(function(){btn.disabled=false});
 });
 })();
@@ -408,7 +408,7 @@ f.addEventListener('submit',function(e){e.preventDefault();
  var btn=f.querySelector('button[type=submit]');btn.disabled=true;msg('Envoi en cours…','');
  fvgSend('Nouveau message du site — '+d.nom+(d.societe?' ('+d.societe+')':''),{'Nom':d.nom,'Société':d.societe||'—','email':d.email,'Téléphone':d.telephone||'—','Message':d.message})
  .then(function(){msg('Merci, votre message est bien envoyé ! Je vous réponds très vite.','ok');f.reset()})
- .catch(function(){msg('L’envoi n’a pas abouti.<br><span style="font-weight:400">Écrivez-moi à <a href="mailto:'+ESSAI_EMAIL+'" style="text-decoration:underline">'+ESSAI_EMAIL+'</a> ou appelez le 06 17 18 38 49.</span>','er')})
+ .catch(function(er){msg('L’envoi n’a pas abouti'+fvgWhy(er)+'<br><span style="font-weight:400">Écrivez-moi à <a href="mailto:'+ESSAI_EMAIL+'" style="text-decoration:underline">'+ESSAI_EMAIL+'</a> ou appelez le 06 17 18 38 49.</span>','er')})
  .then(function(){btn.disabled=false});
 });
 })();
@@ -446,7 +446,6 @@ f.addEventListener('submit',function(e){e.preventDefault();
  if(isNaN(treso)){msg('Indiquez votre trésorerie disponible.','er');return}
  if(isNaN(dep)||dep<=0){msg('Indiquez vos dépenses mensuelles (montant supérieur à 0).','er');return}
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('Indiquez une adresse e-mail valide pour afficher votre résultat.','er');return}
- if(!f.rgpd.checked){msg('Merci de cocher la case de consentement.','er');return}
  var pj=dep*12/365,jours=Math.max(0,treso)/pj,j=Math.floor(jours),zone=treso<0?Z[0]:Z.filter(function(z){return jours<z.max})[0];
  var netTxt='',netHtml='';
  if(!isNaN(enc)&&enc>0){var net=enc-dep;if(net>=0){netTxt='+ '+eur(net)+' par mois : la trésorerie progresse';netHtml='<span style="color:#3ddc97">+ '+eur(net)+' par mois</span> : votre trésorerie progresse'}
